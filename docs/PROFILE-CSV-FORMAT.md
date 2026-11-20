@@ -288,6 +288,40 @@ Things to know:
 - The detail pop-up that opens when you tap a cell is not coloured.
 - After applying a changed profile, re-sync each tablet before checking the colours.
 
+### Filled box or frame instead of coloured text
+
+By default an out-of-range value is shown as orange or red text. Where the two colours are hard
+to tell apart, a row's `css style` column can show them another way. Two styles are ready to copy:
+
+![O₂ sat. with coloured text, Temp. with a filled box, Resp. rate with a frame](images/profile-chart-colour-styles.png)
+
+*O₂ sat. keeps the default coloured text, Temp. uses a filled box and Resp. rate uses a frame.*
+
+**Filled box:** black bold text on a light-orange or red box. The temperature row from above,
+with the style added in the `css style` column:
+
+```csv
+,,,number,,5088,Temp. (°C),,,36-37.5,37.6-39,32-45,#.0°,,"{1,select,<36:abnormal;>39:critical;>37.5:abnormal}","tr.concept-1005088 td.abnormal { background: #ffcc80 !important; color: #000; font-weight: bold; } tr.concept-1005088 td.critical { background: #ef5350 !important; color: #000; font-weight: bold; }"
+```
+
+**Frame:** coloured bold text inside a coloured frame, thicker for critical. The `css style` of
+the respiratory rate row (concept 5242):
+
+```
+tr.concept-1005242 td.abnormal { box-shadow: inset 0 0 0 3px #f57c00; color: #b45309; font-weight: bold; } tr.concept-1005242 td.critical { box-shadow: inset 0 0 0 5px #c62828; color: #c62828; font-weight: bold; }
+```
+
+How to write the style:
+
+- The row still needs its `css class` rule. The style only changes how `abnormal` and
+  `critical` look.
+- `tr.concept-1005088` limits the style to one row. For a `number` row, the number is the row's
+  concept ID plus 1000000: 5088 becomes 1005088, 5242 becomes 1005242, 21 (Hb) becomes 1000021. Without it
+  (`td.abnormal { … }`), the style applies to every row of the chart.
+- Keep `!important` after a background colour. Without it the chart's row shading hides the fill.
+- Write the whole style on one line, in one cell.
+- Other colour codes work too. On a filled box, keep the text dark.
+
 ---
 
 ## 6. Labels and translations
