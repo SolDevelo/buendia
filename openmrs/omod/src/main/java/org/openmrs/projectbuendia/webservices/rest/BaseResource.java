@@ -22,6 +22,7 @@ import org.openmrs.module.webservices.rest.web.resource.api.Retrievable;
 import org.openmrs.module.webservices.rest.web.resource.api.Searchable;
 import org.openmrs.module.webservices.rest.web.resource.api.Updatable;
 import org.openmrs.module.webservices.rest.web.response.InvalidSearchException;
+import org.openmrs.module.webservices.rest.web.response.ResourceDoesNotSupportOperationException;
 import org.openmrs.module.webservices.rest.web.response.ResponseException;
 import org.openmrs.projectbuendia.Utils;
 import org.projectbuendia.openmrs.api.Bookmark;
@@ -180,6 +181,11 @@ public abstract class BaseResource<T extends OpenmrsObject>
             logger.error(context, this, "delete", e);
             throw e;
         }
+    }
+
+    /** Undeleting is not supported (Deletable.undelete, added in REST 3.x). */
+    public Object undelete(String uuid, RequestContext context) throws ResponseException {
+        throw new ResourceDoesNotSupportOperationException("undelete is not supported");
     }
 
     /** Retrieves a list of all items. */

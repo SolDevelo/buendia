@@ -15,7 +15,7 @@ import static org.openmrs.projectbuendia.Utils.getRequiredString;
 @Resource(
     name = RestController.PATH + "/providers",
     supportedClass = Provider.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class ProviderResource extends BaseResource<Provider> {
     public ProviderResource() {

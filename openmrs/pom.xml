@@ -40,13 +40,13 @@
 
   <properties>
     <!-- NOTE: This version number is also replicated in [git root]/tools/openmrs_build -->
-    <openMRSVersion>1.10.0</openMRSVersion>
+    <openMRSVersion>2.8.9</openMRSVersion>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!--
       NOTE: you need to make sure that these modules are installed as well; see
       [git root]/tools/openmrs_build
     -->
-    <webservicesRestVersion>2.6</webservicesRestVersion>
+    <webservicesRestVersion>3.5.0</webservicesRestVersion>
     <xformsVersion>4.3.5</xformsVersion>
   </properties>
 
@@ -118,8 +118,8 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
           <configuration>
-            <target>1.7</target>
-            <source>1.7</source>
+            <target>1.8</target>
+            <source>1.8</source>
           </configuration>
         </plugin>
         <plugin>
@@ -168,7 +168,7 @@
     <repository>
       <id>openmrs-repo</id>
       <name>OpenMRS Nexus Repository</name>
-      <url>http://mavenrepo.openmrs.org/nexus/content/repositories/public</url>
+      <url>https://mavenrepo.openmrs.org/public</url>
     </repository>
   </repositories>
 
@@ -176,7 +176,7 @@
     <pluginRepository>
       <id>openmrs-repo</id>
       <name>OpenMRS Nexus Repository</name>
-      <url>http://mavenrepo.openmrs.org/nexus/content/repositories/public</url>
+      <url>https://mavenrepo.openmrs.org/public</url>
       <snapshots>
         <enabled>false</enabled>
       </snapshots>

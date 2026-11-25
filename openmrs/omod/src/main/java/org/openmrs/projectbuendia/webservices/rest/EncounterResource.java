@@ -18,7 +18,7 @@ import java.util.Map;
 @Resource(
     name = RestController.PATH + "/encounters",
     supportedClass = Location.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class EncounterResource extends BaseResource<Encounter> {
     public EncounterResource() {

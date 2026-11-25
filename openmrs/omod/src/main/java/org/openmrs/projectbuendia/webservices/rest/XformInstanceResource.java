@@ -39,7 +39,7 @@ import static org.openmrs.projectbuendia.webservices.rest.XmlUtils.requirePath;
 @Resource(
     name = RestController.PATH + "/xforminstances",
     supportedClass = Void.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class XformInstanceResource extends BaseResource<OpenmrsObject> {
     private static final Log LOG = LogFactory.getLog(XformInstanceResource.class);

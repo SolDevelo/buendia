@@ -636,11 +636,12 @@ public class DataHelper {
         }
 
         public Patient getPatient() {
-            return obs.getPatient();
+            // Obs.getPatient() is gone in core 2.x; the obs person is the patient.
+            return Context.getPatientService().getPatient(obs.getPersonId());
         }
 
         public String getPatientId() {
-            Patient p = obs.getPatient();
+            Patient p = getPatient();
             PatientIdentifier pi = p != null ? p.getPatientIdentifier("MSF") : null;
             return pi != null ? pi.getIdentifier() : "";
         }

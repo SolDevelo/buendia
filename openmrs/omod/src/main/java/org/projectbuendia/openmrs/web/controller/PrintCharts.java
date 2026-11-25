@@ -171,7 +171,7 @@ public class PrintCharts {
         // rest of the logic in this method is parsing those.
         Form form = ChartResource.getChartForms(Context.getFormService()).get(0);
         // Get the structure for that chart.
-        TreeMap<Integer, TreeSet<FormField>> formStructure = FormUtil.getFormStructure(form);
+        TreeMap<Integer, TreeSet<FormField>> formStructure = new TreeMap<>(FormUtil.getFormStructure(form));
         TreeSet<FormField> rootNode = formStructure.get(0);
         for (FormField groupField : rootNode) {
             if (groupField.getField().getName().equals("[chart_divider]")) {

@@ -21,8 +21,8 @@ specific language governing permissions and limitations under the License.
   <!-- Add here beans related to the web context -->
 
 
-  <!-- Annotation based controllers -->
-  <bean class="org.springframework.web.servlet.mvc.annotation.DefaultAnnotationHandlerMapping"/>
+  <!-- Annotation based controllers: core 2.x's web context maps @Controller classes itself;
+       DefaultAnnotationHandlerMapping (Spring 3) no longer exists in Spring 5 (EVO-P1). -->
 
   <context:component-scan base-package="org.projectbuendia.openmrs.web.controller"/>
   <context:component-scan base-package="org.projectbuendia.openmrs.webservices.rest"/>

@@ -11,7 +11,7 @@
 
 package org.openmrs.projectbuendia.webservices.rest;
 
-import org.apache.commons.lang.exception.ExceptionUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openmrs.module.webservices.rest.web.RequestContext;
 
 import java.io.File;

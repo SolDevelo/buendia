@@ -20,7 +20,7 @@ import java.util.Collection;
 @Resource(
     name = RestController.PATH + "/locations",
     supportedClass = Location.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class LocationResource extends BaseResource<Location> {
     public LocationResource() {
