@@ -132,18 +132,56 @@ public abstract class BaseResource<T extends OpenmrsObject>
 
     }
 
-    /** Creates a new item from the posted data. */
+    /**
+     * Creates a new item from the posted data.  A resource that accepts client UUIDs
+     * (EVO-48) takes an optional "uuid": a create repeated with the same uuid returns
+     * the stored item, unchanged, instead of storing a second one.
+     */
     public Object create(SimpleObject data, RequestContext context) throws ResponseException {
         try {
             logger.request(context, this, "create", data);
-            Utils.requirePropertyAbsent(data, "uuid");
-            T item = createItem(data, context);
-            return logger.reply(context, this, "create", toJson(item, context));
+            if (acceptsClientUuid() && data.get("uuid") == null) {
+                data.remove("uuid");  // "uuid": null means none
+            }
+            if (!acceptsClientUuid() || !data.containsKey("uuid")) {
+                Utils.requirePropertyAbsent(data, "uuid");
+                T item = createItem(data, context);
+                return logger.reply(context, this, "create", toJson(item, context));
+            }
+            String uuid = ClientUuids.normalize(data.get("uuid"));
+            data.put("uuid", uuid);
+            synchronized (ClientUuids.lockFor(uuid)) {
+                T existing = retrieveItem(uuid);
+                if (existing != null) {
+                    requireSameOwner(existing, data);
+                    // Replied under "create" so the request log pairs it with its request.
+                    return logger.reply(context, this, "create", toJson(existing, context));
+                }
+                ClientUuids.requireUnused(uuid);
+                T item = createItem(data, context);
+                if (!uuid.equals(item.getUuid())) {
+                    throw new IllegalStateException(String.format(
+                        "Stored new %s under uuid %s, not the requested %s",
+                        pluralCollectionName, item.getUuid(), uuid));
+                }
+                return logger.reply(context, this, "create", toJson(item, context));
+            }
         } catch (Exception e) {
             logger.error(context, this, "create", e);
             throw e;
         }
     }
+
+    /** Whether create takes a client-generated "uuid" (EVO-48); createItem must then keep it. */
+    protected boolean acceptsClientUuid() {
+        return false;
+    }
+
+    /**
+     * Called when a create names the uuid of an item that already exists; throws
+     * UuidConflictException if that item belongs to a different owner (another patient).
+     */
+    protected void requireSameOwner(T existing, SimpleObject data) { }
 
     /** Retrieves the item with the given UUID. */
     public Object retrieve(String uuid, RequestContext context) throws ResponseException {

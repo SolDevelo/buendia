@@ -61,6 +61,8 @@ public class OrderResource extends BaseResource<Order> {
         Date dateCreated = new Date();
 
         Order order = new Order();
+        String uuid = Utils.getOptionalString(data, "uuid");
+        if (uuid != null) order.setUuid(uuid);  // client-generated (EVO-48)
         order.setCreator(DbUtils.getAuthenticatedUser());
         order.setDateCreated(dateCreated);
 
@@ -83,6 +85,14 @@ public class OrderResource extends BaseResource<Order> {
 
     @Override protected Order retrieveItem(String uuid) {
         return orderService.getOrderByUuid(uuid);
+    }
+
+    @Override protected boolean acceptsClientUuid() {
+        return true;
+    }
+
+    @Override protected void requireSameOwner(Order existing, SimpleObject data) {
+        ClientUuids.requireSamePatient(existing.getPatient(), data, "an order");
     }
 
     @Override protected Order updateItem(Order order, SimpleObject data, RequestContext context) {

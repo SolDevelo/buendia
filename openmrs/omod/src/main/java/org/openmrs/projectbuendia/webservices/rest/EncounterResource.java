@@ -29,11 +29,24 @@ public class EncounterResource extends BaseResource<Encounter> {
         String patientUuid = Utils.getRequiredString(data, "patient_uuid");
         Patient patient = patientService.getPatientByUuid(patientUuid);
         if (patient == null) {
-            throw new InvalidObjectDataException("Patient not found: " + data.get("uuid"));
+            throw new InvalidObjectDataException("Patient not found: " + patientUuid);
         }
         Date encounterTime = Utils.getOptionalDatetime(data, "time");
         return ObsUtils.addEncounter((List<Map>) data.get("observations"), patient,
-            encounterTime, "ADULTRETURN", (String) data.get("provider_uuid"), null);
+            encounterTime, "ADULTRETURN", (String) data.get("provider_uuid"), null,
+            (String) data.get("uuid"));
+    }
+
+    @Override protected boolean acceptsClientUuid() {
+        return true;
+    }
+
+    @Override protected Encounter retrieveItem(String uuid) {
+        return encounterService.getEncounterByUuid(uuid);
+    }
+
+    @Override protected void requireSameOwner(Encounter existing, SimpleObject data) {
+        ClientUuids.requireSamePatient(existing.getPatient(), data, "an encounter");
     }
 
     @Override protected void populateJson(SimpleObject json, Encounter item, RequestContext context) {

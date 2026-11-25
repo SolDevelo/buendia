@@ -106,6 +106,15 @@
       <scope>test</scope>
     </dependency>
 
+    <!-- NOTE (EVO-48): core 2.8 declares the Servlet 3.1 API as provided, so it is not
+         inherited, and an older servlet-api 2.4 arrives transitively; Spring 5's mocks need 3.x. -->
+    <dependency>
+      <groupId>javax.servlet</groupId>
+      <artifactId>javax.servlet-api</artifactId>
+      <version>3.1.0</version>
+      <scope>test</scope>
+    </dependency>
+
     <dependency>
       <groupId>org.openmrs.test</groupId>
       <artifactId>openmrs-test</artifactId>
@@ -216,6 +225,22 @@
             <exclude>org/openmrs/projectbuendia/servlet/DataExportServlet.java</exclude>
             <exclude>org/projectbuendia/openmrs/extension/html/AdminList.java</exclude>
           </excludes>
+          <!-- NOTE (EVO-48): the old module tests are ported in P.10; only the tests added since
+               the core 2.8 port compile here. -->
+          <testExcludes>
+            <testExclude>org/projectbuendia/**</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/BaseApiRequestTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/BookmarkTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ChartResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ConceptResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/LocationResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ObsUtilsTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/OrderResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/PatientResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XformInstanceResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XformResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XmlTestUtils.java</testExclude>
+          </testExcludes>
         </configuration>
       </plugin>
       <plugin>
