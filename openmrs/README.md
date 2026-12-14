@@ -24,11 +24,14 @@ The developer setup below describes the 1.10.x build.
   column (50 characters for given and family names; 1.10 stored the whole name in `provider.name`, 255).
   `full_name` joins the given, middle and family names, so providers created in LIME or O3 show their full
   name too.
+- **The XForms XSLT is written at module start.** XForms reads it from `clob_datatype_storage` under
+  `buendia_clob_xform_instance_xslt`; `XformXsltSeed` writes it from the module's `obs.xFormXslt` when the
+  row is missing or holds other text, so an XSLT change ships with the omod.
 - **Seed data a fresh 2.8 database needs** (the 1.10 seed database carries it): encounter types
-  `ADULTINITIAL` and `ADULTRETURN`, Yes/No concepts 1065/1066, the XSLT clob
-  `buendia_clob_xform_instance_xslt`, and the global properties `xforms.encounterDateIncludesTime=true`
-  (without it the tablet's forms record the encounter date without its time) and
-  `formentry.infopath_server_url`.
+  `ADULTINITIAL` and `ADULTRETURN`, Yes/No concepts 1065/1066 (by CIEL uuid), and the global properties
+  `xforms.encounterDateIncludesTime=true` (without it the tablet's forms record the encounter date without
+  its time) and `formentry.infopath_server_url`. The LIME "Ebola" site (SolDevelo/LIME-EMR `sites/ebola`)
+  ships the encounter types and global properties as Initializer config.
 - **Known differences from 1.10:**
   - Core 2.x stores dates and times without milliseconds.
   - An order whose stop time is exactly 00:00:00 (server time zone) is stored as 23:59:59 that day:

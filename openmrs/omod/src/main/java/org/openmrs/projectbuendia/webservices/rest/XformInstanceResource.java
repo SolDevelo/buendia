@@ -1,5 +1,6 @@
 package org.openmrs.projectbuendia.webservices.rest;
 
+import org.projectbuendia.openmrs.XformXsltSeed;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.openmrs.Form;
@@ -43,7 +44,6 @@ import static org.openmrs.projectbuendia.webservices.rest.XmlUtils.requirePath;
 )
 public class XformInstanceResource extends BaseResource<OpenmrsObject> {
     private static final Log LOG = LogFactory.getLog(XformInstanceResource.class);
-    private static final String CLOB_XSLT_UUID = "buendia_clob_xform_instance_xslt";
     private static final XformsQueueProcessor processor = new XformsQueueProcessor();
 
     public XformInstanceResource() {
@@ -130,8 +130,8 @@ public class XformInstanceResource extends BaseResource<OpenmrsObject> {
         // The XForms module (see XformsServiceImpl.getXslt()) sadly requires this resource
         // to be named exactly form.getName() + ".xFormXslt", which means that if a Form is
         // renamed, its FormResource must be recreated or renamed, or it will be lost.
-        // Here, we add the FormResource if it is missing, assuming that the XSLT file exists
-        // in the database's clob_datatype_storage table with a known UUID.
+        // Here, we add the FormResource if it is missing; the XSLT it points at is written to
+        // clob_datatype_storage at module start (XformXsltSeed).
 
         FormService formService = Context.getFormService();
         Form form = DbUtils.formsByUuid.get(formUuid);
@@ -143,7 +143,7 @@ public class XformInstanceResource extends BaseResource<OpenmrsObject> {
             resource.setDatatypeClassname("org.openmrs.customdatatype.datatype.LongFreeTextDatatype");
             resource.setPreferredHandlerClassname("org.openmrs.web.attribute.handler.LongFreeTextTextareaHandler");
             resource.setName(resourceName);
-            resource.setValueReferenceInternal(CLOB_XSLT_UUID);
+            resource.setValueReferenceInternal(XformXsltSeed.CLOB_UUID);
             formService.saveFormResource(resource);
         }
     }

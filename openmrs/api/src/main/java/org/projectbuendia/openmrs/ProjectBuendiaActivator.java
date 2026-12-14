@@ -32,6 +32,12 @@ public class ProjectBuendiaActivator implements ModuleActivator {
     }
 
     public void started() {
+        try {
+            if (XformXsltSeed.ensure()) log.warn("Wrote the XForms XSLT (" + XformXsltSeed.CLOB_UUID + ")");
+        } catch (RuntimeException e) {
+            // Form saves need it; the rest of the module does not, so keep running and say so.
+            log.error("Could not write the XForms XSLT; submitted forms will fail to save", e);
+        }
         log.info("Project Buendia module started");
     }
 
