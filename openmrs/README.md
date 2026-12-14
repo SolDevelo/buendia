@@ -1,8 +1,41 @@
 # Buendia server (OpenMRS module)
 
-This repository contains the Buendia OpenMRS module,
-which works with OpenMRS Platform 1.10.x.
+This repository contains the Buendia OpenMRS module.
+On the `drc-pilot` branch it works with OpenMRS Platform 1.10.x;
+on the `evolution` branch it works with OpenMRS Platform 2.8.x (see below).
 See the [Buendia wiki](https://github.com/projectbuendia/buendia/wiki) for more details about the project and about the Buendia app that accesses the API provided by this module.
+
+## On OpenMRS Platform 2.8 (`evolution` branch)
+
+The module builds against core 2.8.9 with Java 1.8 bytecode and runs on Java 17 and MySQL 8, with the
+module versions LIME EMR runs: REST 3.5.0, Reporting 2.1.0, legacyui 2.1.0, plus XForms 5.0.0.
+The developer setup below describes the 1.10.x build.
+
+- **Build and test:** from `openmrs/`, with JDK 8 and Maven 3.6.3 or later,
+  `mvn clean install -pl api,omod -Dmaven.gitcommitid.skip=true`.
+- **Required modules:** `webservices.rest`, `xforms` 5.0.0 and `legacyui`. The tablet's forms and the form
+  save path (XSLT to HL7) go through XForms, as on 1.10; the admin pages, print pages and the admin link
+  need legacyui.
+- **Text the tablet posts is stored as typed.** legacyui's XSS filter (`org.openmrs.web.xss.XSSFilter`)
+  HTML-encodes every non-GET request body on core 2.x. `PostedText` decodes the posted JSON once in
+  `BaseResource.create` and `update`, only when that filter's wrapper is in the request chain.
+- **Providers created through `POST /providers` get a person**, because core 2.x names a provider from its
+  person; a blank name part is stored as `.`, as for patients. Each name part is limited to the `person_name`
+  column (50 characters for given and family names; 1.10 stored the whole name in `provider.name`, 255).
+  `full_name` joins the given, middle and family names, so providers created in LIME or O3 show their full
+  name too.
+- **Seed data a fresh 2.8 database needs** (the 1.10 seed database carries it): encounter types
+  `ADULTINITIAL` and `ADULTRETURN`, Yes/No concepts 1065/1066, the XSLT clob
+  `buendia_clob_xform_instance_xslt`, and the global properties `xforms.encounterDateIncludesTime=true`
+  (without it the tablet's forms record the encounter date without its time) and
+  `formentry.infopath_server_url`.
+- **Known differences from 1.10:**
+  - Core 2.x stores dates and times without milliseconds.
+  - An order whose stop time is exactly 00:00:00 (server time zone) is stored as 23:59:59 that day:
+    core 2.x applies its end-of-day rule whatever the milliseconds, so the tablet's +1 ms guard no longer
+    avoids it. The tablet's stop times are its own clock plus whole days, so this needs an order entered
+    at exactly midnight.
+  - The guest provider is named "Guest Provider" (given "Guest", family "Provider").
 
 ## Developer setup
 

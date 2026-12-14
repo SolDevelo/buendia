@@ -139,6 +139,7 @@ public abstract class BaseResource<T extends OpenmrsObject>
      */
     public Object create(SimpleObject data, RequestContext context) throws ResponseException {
         try {
+            PostedText.decodeIfEncoded(data, context == null ? null : context.getRequest());
             logger.request(context, this, "create", data);
             if (acceptsClientUuid() && data.get("uuid") == null) {
                 data.remove("uuid");  // "uuid": null means none
@@ -198,6 +199,7 @@ public abstract class BaseResource<T extends OpenmrsObject>
     /** Updates the item with the given UUID. */
     public Object update(String uuid, SimpleObject data, RequestContext context) throws ResponseException {
         try {
+            PostedText.decodeIfEncoded(data, context == null ? null : context.getRequest());
             logger.request(context, this, "update", data);
             T item = retrieveRequiredItem(uuid);
             T newItem = updateItem(item, data, context);

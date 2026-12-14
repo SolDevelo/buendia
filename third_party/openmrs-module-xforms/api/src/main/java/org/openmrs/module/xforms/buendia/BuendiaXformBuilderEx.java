@@ -46,9 +46,7 @@ import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.Vector;
 
 import static org.openmrs.module.xforms.XformBuilder.ATTRIBUTE_APPEARANCE;
 import static org.openmrs.module.xforms.XformBuilder.ATTRIBUTE_BIND;
@@ -238,12 +236,11 @@ public class BuendiaXformBuilderEx {
     }
 
     private void buildUiNodes(
-        Element parentNode, TreeMap<Integer, TreeSet<FormField>> structure, Integer sectionId) {
+        Element parentNode, Map<Integer, TreeSet<FormField>> structure, Integer sectionId) {
         TreeSet<FormField> section = structure.get(sectionId);
         if (section == null) return;
 
-        // Note: FormUtil.getTagList needs a Vector<String>. Urgh.
-        Vector<String> tagList = new Vector<>();
+        ArrayList<String> tagList = new ArrayList<>();
 
         for (FormField formField : section) {
             String fieldToken = FormUtil.getXmlToken(formField.getField().getName());
@@ -366,7 +363,7 @@ public class BuendiaXformBuilderEx {
             ConceptNumeric numeric = (ConceptNumeric) concept;
             Double minValue = numeric.getLowAbsolute();
             Double maxValue = numeric.getHiAbsolute();
-            boolean precise = numeric.isPrecise();
+            boolean precise = Boolean.TRUE.equals(numeric.getAllowDecimal());
             String min = minValue != null ? FormSchemaFragment.numericToString(minValue, precise) : null;
             String max = maxValue != null ? FormSchemaFragment.numericToString(maxValue, precise) : null;
             if (min != null) bindNode.setAttribute(null, "constraint-min", min);

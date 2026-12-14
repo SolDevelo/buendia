@@ -44,6 +44,12 @@ import static org.junit.Assert.assertTrue;
     private static final long SAMPLE_START_DATE = 1420602264000L;
     private static final long SAMPLE_END_DATE = SAMPLE_START_DATE + ONE_WEEK_IN_MILLIS;
 
+    @Override protected String[] getCommittedDataFiles() {
+        return new String[] {
+            "org/openmrs/projectbuendia/webservices/rest/order-number-seed.xml"
+        };
+    }
+
     @Override public String[] getInitialDataFiles() {
         return new String[] {
             "org/openmrs/projectbuendia/webservices/rest/base-test-data.xml",
@@ -151,7 +157,9 @@ import static org.junit.Assert.assertTrue;
         Order baseOrder = createOrderStartingNow();
 
         long startTime = baseOrder.getScheduledDate().getTime();
-        long newEndTime = System.currentTimeMillis() + 2 * ONE_WEEK_IN_MILLIS;
+        // Whole seconds: core 2.x stores dates without milliseconds
+        // (DropMillisecondsHibernateInterceptor).
+        long newEndTime = (System.currentTimeMillis() + 2 * ONE_WEEK_IN_MILLIS) / 1000 * 1000;
 
         SimpleObject newDetails = newOrderJson(
             null, null, null, null, newEndTime);
@@ -190,7 +198,9 @@ import static org.junit.Assert.assertTrue;
         Order baseOrder = createOrderStartingNow();
         executeOrder(baseOrder);
         long startTime = baseOrder.getScheduledDate().getTime();
-        long newEndTime = System.currentTimeMillis() + 2 * ONE_WEEK_IN_MILLIS;
+        // Whole seconds: core 2.x stores dates without milliseconds
+        // (DropMillisecondsHibernateInterceptor).
+        long newEndTime = (System.currentTimeMillis() + 2 * ONE_WEEK_IN_MILLIS) / 1000 * 1000;
 
         SimpleObject newDetails = newOrderJson(
             null, SAMPLE_PROVIDER_UUID, null, null, newEndTime);

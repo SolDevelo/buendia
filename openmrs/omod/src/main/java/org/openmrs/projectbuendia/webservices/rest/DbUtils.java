@@ -249,12 +249,10 @@ public class DbUtils {
         ProviderService providerService = Context.getProviderService();
         Provider provider = providerService.getProviderByUuid(uuid);
         if (provider == null) {
-            // NOTE (EVO-P1): core 2.x no longer supports a provider without a person
-            // (Provider.getName() returns null and ProviderValidator rejects it), so the
-            // provider is linked to a person; core's name validator needs a family name.
-            // Visible change: /providers now sends the guest as full_name "Guest Provider"
-            // (given "Guest", family "Provider"), was "Guest" (P.4, P.13 contract diff).
-            // POST /providers has the same 2.x gap and is left to P.4.
+            // Core 2.x names a provider from its person only (Provider.getName() is null
+            // without one), so the guest provider gets a person, as POST /providers does
+            // (ProviderResource).  Visible change: /providers sends the guest as full_name
+            // "Guest Provider" (given "Guest", family "Provider"); 1.10 sent "Guest".
             Person person = new Person();
             person.addName(new PersonName(name, null, "Provider"));
             person.setGender("U");

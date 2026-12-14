@@ -207,13 +207,13 @@ public class PatientResource extends BaseResource<Patient> {
     }
 
     /** Normalizes a name to something OpenMRS will accept. */
-    private static String normalizeName(String name) {
+    static String normalizeName(String name) {
         name = (name == null) ? "" : name.trim();
         // OpenMRS refuses to store empty names, so we use "." to represent a missing name.
         return name.isEmpty() ? "." : name;
     }
 
-    private static String denormalizeName(String normalized) {
+    static String denormalizeName(String normalized) {
         return eq(normalized, ".") ? "" : normalized;
     }
 

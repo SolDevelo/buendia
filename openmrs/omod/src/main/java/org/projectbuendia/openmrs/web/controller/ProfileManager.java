@@ -70,7 +70,9 @@ public class ProfileManager {
         profileDir = new File(configProfileDir);
     }
 
-    @RequestMapping(value = "/module/projectbuendia/openmrs/profiles", method = RequestMethod.GET)
+    // Both forms: core 2.x's dispatcher serves *.form, and Spring 5 no longer matches a
+    // suffix against a bare mapping.
+    @RequestMapping(value = {"/module/projectbuendia/openmrs/profiles", "/module/projectbuendia/openmrs/profiles.form"}, method = RequestMethod.GET)
     public void get(HttpServletRequest request, ModelMap model) {
         try {
             String currentProfile = getCurrentProfile();
@@ -124,7 +126,7 @@ public class ProfileManager {
             Context.hasPrivilege("Manage Forms");
     }
 
-    @RequestMapping(value = "/module/projectbuendia/openmrs/profiles", method = RequestMethod.POST)
+    @RequestMapping(value = {"/module/projectbuendia/openmrs/profiles", "/module/projectbuendia/openmrs/profiles.form"}, method = RequestMethod.POST)
     public View post(HttpServletRequest request, HttpServletResponse response, ModelMap model) {
         try {
             if (authorized()) {

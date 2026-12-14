@@ -79,9 +79,25 @@ public abstract class BaseApiRequestTest extends MainResourceControllerTest {
             initializeInMemoryDatabase();
             authenticate();
         }
+        for (String path : getCommittedDataFiles()) {
+            executeDataSet(path);
+        }
+        if (getCommittedDataFiles().length > 0) {
+            getConnection().commit();
+        }
         for (String path : getInitialDataFiles()) {
             executeDataSet(path);
         }
+    }
+
+    /**
+     * Datasets loaded and committed before getInitialDataFiles(), for data that core reads in a
+     * transaction of its own, which cannot see the test's uncommitted rows.  The commit also
+     * commits what initializeInMemoryDatabase() loaded on the same connection; all of it stays
+     * in the in-memory database for later test classes, so keep these files to such rows only.
+     */
+    protected String[] getCommittedDataFiles() {
+        return new String[0];
     }
 
     protected void assertExceptionOnRequest(HttpServletRequest request, String reason) {

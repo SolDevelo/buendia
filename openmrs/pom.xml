@@ -47,7 +47,8 @@
       [git root]/tools/openmrs_build
     -->
     <webservicesRestVersion>3.5.0</webservicesRestVersion>
-    <xformsVersion>4.3.5</xformsVersion>
+    <xformsVersion>5.0.0</xformsVersion>
+    <legacyuiVersion>2.1.0</legacyuiVersion>
   </properties>
 
   <dependencyManagement>

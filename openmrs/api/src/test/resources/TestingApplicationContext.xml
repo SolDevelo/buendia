@@ -16,6 +16,13 @@
                 <value>classpath:buendia-hibernate.cfg.xml</value>
             </list>
         </property>
+        <!-- Core 2.x maps most of its entities by annotation (as core's own sessionFactory
+             in applicationContext-service.xml; the omod test context does the same). -->
+        <property name="packagesToScan">
+            <list>
+                <value>org.openmrs</value>
+            </list>
+        </property>
         <property name="mappingJarLocations">
             <ref bean="mappingJarResources" />
         </property>

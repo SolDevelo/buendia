@@ -67,7 +67,9 @@ import static org.springframework.web.bind.annotation.RequestMethod.POST;
         return new DataHelper(zone, locale);
     }
 
-    @RequestMapping(method = GET, value = "/module/projectbuendia/openmrs/print")
+    // Both forms: core 2.x's dispatcher serves *.form, and Spring 5 no longer matches a
+    // suffix against a bare mapping.
+    @RequestMapping(method = GET, value = {"/module/projectbuendia/openmrs/print", "/module/projectbuendia/openmrs/print.form"})
     public void get(HttpServletRequest request, ModelMap model) {
         DataHelper helper = getDataHelper(request);
         List<DataHelper.PatientPlacement> placements = helper.getPresentPatients();
@@ -89,7 +91,7 @@ import static org.springframework.web.bind.annotation.RequestMethod.POST;
         model.addAttribute("discharges", recentDischarges);
     }
 
-    @RequestMapping(method = POST, value = "/module/projectbuendia/openmrs/print")
+    @RequestMapping(method = POST, value = {"/module/projectbuendia/openmrs/print", "/module/projectbuendia/openmrs/print.form"})
     public void post(HttpServletRequest request, HttpServletResponse response, ModelMap model)
         throws IOException {
         DataHelper helper = getDataHelper(request);

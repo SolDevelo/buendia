@@ -110,8 +110,10 @@ public class PrintCharts {
 
     @ModelAttribute public void onStart() {}
 
+    // Both forms: core 2.x's dispatcher serves *.form, and Spring 5 no longer matches a
+    // suffix against a bare mapping.
     @RequestMapping(
-        value = "/module/projectbuendia/openmrs/print-charts",
+        value = {"/module/projectbuendia/openmrs/print-charts", "/module/projectbuendia/openmrs/print-charts.form"},
         method = RequestMethod.GET
     )
 
@@ -120,7 +122,7 @@ public class PrintCharts {
     }
 
     @RequestMapping(
-            value = "/module/projectbuendia/openmrs/printable",
+            value = {"/module/projectbuendia/openmrs/printable", "/module/projectbuendia/openmrs/printable.form"},
             method = {RequestMethod.POST, RequestMethod.GET})
     public void post(HttpServletRequest request, HttpServletResponse response, ModelMap model) {
         // Attempt authentication if basic HTML auth is available.
