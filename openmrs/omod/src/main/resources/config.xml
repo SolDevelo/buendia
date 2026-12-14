@@ -27,7 +27,7 @@
   <require_modules>
     <require_module version="${webservicesRestVersion}">org.openmrs.module.webservices.rest
     </require_module>
-    <require_module version="${xformsVersion}">org.openmrs.module.xforms</require_module>
+    <!-- NOTE (EVO-P1): xforms is not required on core 2.8; XForms is disabled until P.2 (form save: P.6). -->
   </require_modules>
   <!-- / Module Properties -->
 
@@ -62,10 +62,8 @@
   <activator>org.projectbuendia.openmrs.ProjectBuendiaActivator</activator>
 
   <!-- Adds link to admin page -->
-  <extension>
-    <point>org.openmrs.admin.list</point>
-    <class>org.projectbuendia.openmrs.extension.html.AdminList</class>
-  </extension>
+  <!-- NOTE (EVO-P1): the admin-list extension (AdminList) needs the legacyui module; it
+       comes back with the legacy pages in P.5. -->
 
   <!-- Maps hibernate files, if present -->
   <mappingFiles>
@@ -93,10 +91,8 @@
 
   <!-- Servlets -->
   <!-- Accessed through the url /pageContext()/moduleServlet/<servlet-name> -->
-  <servlet>
-    <servlet-name>buendiadata</servlet-name>
-    <servlet-class>org.openmrs.projectbuendia.servlet.DataExportServlet</servlet-class>
-  </servlet>
+  <!-- NOTE (EVO-P1): the buendiadata export servlet (DataExportServlet) imports XForms
+       classes and is excluded from the build; it comes back with P.2 / P.8. -->
 
 </module>
 

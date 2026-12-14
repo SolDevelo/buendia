@@ -26,6 +26,13 @@
         <property name="mappingJarLocations">
             <ref bean="mappingJarResources" />
         </property>
+        <!-- Core 2.x maps most of its entities by annotation (EVO-48; as core's own
+             sessionFactory in applicationContext-service.xml). -->
+        <property name="packagesToScan">
+            <list>
+                <value>org.openmrs</value>
+            </list>
+        </property>
         <!--  default properties must be set in the hibernate.default.properties -->
     </bean>
 

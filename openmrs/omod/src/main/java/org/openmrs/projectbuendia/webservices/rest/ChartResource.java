@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,7 +32,7 @@ import static org.openmrs.projectbuendia.Utils.isEmpty;
 @Resource(
     name = RestController.PATH + "/charts",
     supportedClass = Form.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class ChartResource extends BaseResource<Form> {
     private static final Pattern COMPRESSIBLE_UUID = Pattern.compile("^([0-9]+)A+$");
@@ -64,7 +65,7 @@ public class ChartResource extends BaseResource<Form> {
         if (context.getRepresentation() != Representation.FULL) return;
 
         List<Map> sections = new ArrayList<>();
-        SortedMap<Integer, TreeSet<FormField>> structure = FormUtil.getFormStructure(form);
+        SortedMap<Integer, TreeSet<FormField>> structure = new TreeMap<>(FormUtil.getFormStructure(form));
         // Chart definitions are assumed to have a three-level structure: a single
         // root FormField, whose children are sections, whose children are chart rows.
         // A form edited outside Buendia can have no fields, sections with no rows, fields with

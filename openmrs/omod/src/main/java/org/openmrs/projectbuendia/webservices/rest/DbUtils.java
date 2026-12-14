@@ -34,6 +34,7 @@ import org.openmrs.PatientIdentifierType;
 import org.openmrs.Person;
 import org.openmrs.PersonAttribute;
 import org.openmrs.PersonAttributeType;
+import org.openmrs.PersonName;
 import org.openmrs.Provider;
 import org.openmrs.User;
 import org.openmrs.api.ConceptService;
@@ -248,9 +249,20 @@ public class DbUtils {
         ProviderService providerService = Context.getProviderService();
         Provider provider = providerService.getProviderByUuid(uuid);
         if (provider == null) {
+            // NOTE (EVO-P1): core 2.x no longer supports a provider without a person
+            // (Provider.getName() returns null and ProviderValidator rejects it), so the
+            // provider is linked to a person; core's name validator needs a family name.
+            // Visible change: /providers now sends the guest as full_name "Guest Provider"
+            // (given "Guest", family "Provider"), was "Guest" (P.4, P.13 contract diff).
+            // POST /providers has the same 2.x gap and is left to P.4.
+            Person person = new Person();
+            person.addName(new PersonName(name, null, "Provider"));
+            person.setGender("U");
+            Context.getPersonService().savePerson(person);
             provider = new Provider();
             provider.setCreator(DbUtils.getAuthenticatedUser());
             provider.setUuid(uuid);
+            provider.setPerson(person);
             provider.setName(name);
             providerService.saveProvider(provider);
         }

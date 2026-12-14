@@ -30,7 +30,7 @@ import static org.openmrs.projectbuendia.Utils.parseLocalDate;
 @Resource(
     name = RestController.PATH + "/patients",
     supportedClass = Patient.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class PatientResource extends BaseResource<Patient> {
     private static final int MAX_PATIENTS_PER_PAGE = 100;
@@ -74,6 +74,8 @@ public class PatientResource extends BaseResource<Patient> {
 
         // Patient
         Patient patient = new Patient();
+        String uuid = Utils.getOptionalString(data, "uuid");
+        if (uuid != null) patient.setUuid(uuid);  // client-generated (EVO-48)
         patient.setCreator(user);
         // OpenMRS calls it "gender"; we use it for physical sex (as other implementations do).
         patient.setGender(normalizeSex(Utils.getOptionalString(data, "sex")));
@@ -118,6 +120,10 @@ public class PatientResource extends BaseResource<Patient> {
         // Check the initial observations before the patient is written, so a bad
         // one leaves no patient behind.  The real time is set after saving.
         ObsUtils.validateObservations((List<Map>) data.get("observations"), patient, new Date());
+        ObsUtils.validateObsUuids((List<Map>) data.get("observations"), uuid);
+        // The registration encounter is written after the patient; fail before the patient
+        // instead, or a retry with the same uuid would find a patient without it (EVO-48).
+        ObsUtils.requireEncounterType("ADULTINITIAL");
         patientService.savePatient(patient);
 
         // For LOCAL-type identifiers, we can only determine the identifier after
@@ -131,13 +137,17 @@ public class PatientResource extends BaseResource<Patient> {
 
         // Store any initial observations that are included with the new patient.
         ObsUtils.addEncounter((List<Map>) data.get("observations"), patient,
-            patient.getDateCreated(), "ADULTINITIAL", null, null);
+            patient.getDateCreated(), "ADULTINITIAL", null, null, null);
         return patient;
 
     }
 
     @Override protected Patient retrieveItem(String uuid) {
         return patientService.getPatientByUuid(uuid);
+    }
+
+    @Override protected boolean acceptsClientUuid() {
+        return true;
     }
 
     @Override protected synchronized Patient updateItem(Patient patient, SimpleObject data, RequestContext context) {

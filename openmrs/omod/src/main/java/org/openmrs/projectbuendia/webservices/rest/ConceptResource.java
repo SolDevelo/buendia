@@ -28,7 +28,7 @@ import javax.annotation.Nullable;
 @Resource(
     name = RestController.PATH + "/concepts",
     supportedClass = Concept.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class ConceptResource extends BaseResource<Concept> {
     public ConceptResource() {
@@ -42,7 +42,11 @@ public class ConceptResource extends BaseResource<Concept> {
         Set<Concept> concepts = new HashSet<>();
         List<Form> forms = new ArrayList<>();
         forms.addAll(ChartResource.getChartForms(formService));
-        forms.addAll(XformResource.getXformForms(formService));
+        // NOTE (EVO-P1): was XformResource.getXformForms(formService); XformResource is
+        // excluded from the core 2.8 build until P.2, so its XForms-free filter is inlined.
+        for (Form form : formService.getAllForms()) {
+            if (DbUtils.isPublishedXform(form)) forms.add(form);
+        }
         for (Form form : forms) {
             for (FormField formField : form.getFormFields()) {
                 Field field = formField.getField();

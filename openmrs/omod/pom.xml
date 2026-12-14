@@ -72,13 +72,9 @@
       <scope>test</scope>
     </dependency>
 
-    <dependency>
-      <groupId>org.openmrs.module</groupId>
-      <artifactId>xforms-api</artifactId>
-      <version>${xformsVersion}</version>
-      <type>jar</type>
-      <scope>provided</scope>
-    </dependency>
+    <!-- NOTE (EVO-P1): the xforms-api dependency is removed for the core 2.8 port. XForms is
+         disabled on this branch; P.2 (XForms) brings it back or replaces it. See the
+         maven-compiler-plugin excludes below. -->
     <!-- End OpenMRS modules -->
 
 
@@ -107,6 +103,15 @@
       <groupId>org.openmrs.web</groupId>
       <artifactId>openmrs-web</artifactId>
       <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- NOTE (EVO-48): core 2.8 declares the Servlet 3.1 API as provided, so it is not
+         inherited, and an older servlet-api 2.4 arrives transitively; Spring 5's mocks need 3.x. -->
+    <dependency>
+      <groupId>javax.servlet</groupId>
+      <artifactId>javax.servlet-api</artifactId>
+      <version>3.1.0</version>
       <scope>test</scope>
     </dependency>
 
@@ -204,6 +209,40 @@
     </pluginManagement>
 
     <plugins>
+      <!-- NOTE (EVO-P1): classes excluded from the core 2.8 build, each with its owner task.
+           XForms (P.2; form save P.6; export servlet P.8): the symlinked xforms/buendia package and the four
+           classes importing org.openmrs.module.xforms. Legacy UI (P.5): AdminList, which needs
+           the legacyui module's org.openmrs.module.web.extension. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>org/openmrs/module/xforms/**</exclude>
+            <exclude>org/openmrs/projectbuendia/webservices/rest/XformResource.java</exclude>
+            <exclude>org/openmrs/projectbuendia/webservices/rest/XformInstanceResource.java</exclude>
+            <exclude>org/openmrs/projectbuendia/webservices/rest/BuendiaXformCustomizer.java</exclude>
+            <exclude>org/openmrs/projectbuendia/servlet/DataExportServlet.java</exclude>
+            <exclude>org/projectbuendia/openmrs/extension/html/AdminList.java</exclude>
+          </excludes>
+          <!-- NOTE (EVO-48): the old module tests are ported in P.10; only the tests added since
+               the core 2.8 port compile here. -->
+          <testExcludes>
+            <testExclude>org/projectbuendia/**</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/BaseApiRequestTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/BookmarkTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ChartResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ConceptResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/LocationResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/ObsUtilsTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/OrderResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/PatientResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XformInstanceResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XformResourceTest.java</testExclude>
+            <testExclude>org/openmrs/projectbuendia/webservices/rest/XmlTestUtils.java</testExclude>
+          </testExcludes>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.openmrs.maven.plugins</groupId>
         <artifactId>maven-openmrs-plugin</artifactId>

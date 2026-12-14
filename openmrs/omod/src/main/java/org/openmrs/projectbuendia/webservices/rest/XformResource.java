@@ -38,7 +38,7 @@ import static org.openmrs.projectbuendia.webservices.rest.XmlUtils.requireDescen
 @Resource(
     name = RestController.PATH + "/xforms",
     supportedClass = Form.class,
-    supportedOpenmrsVersions = "1.10.*,1.11.*"
+    supportedOpenmrsVersions = "2.0.* - 9.*"
 )
 public class XformResource extends BaseResource<Form> {
     private static final String HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";

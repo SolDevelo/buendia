@@ -35,9 +35,11 @@ import org.springframework.validation.ObjectError;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Utility methods for dealing with observations. */
 public class ObsUtils {
@@ -64,35 +66,48 @@ public class ObsUtils {
 
     private static Log log = LogFactory.getLog(ObsUtils.class);
 
+    /**
+     * Returns the named encounter type, or throws InvalidObjectDataException (HTTP 400);
+     * also ensures the placement concept exists, so placement observations can be received.
+     * A caller that writes something before addEncounter (a new patient) calls this first,
+     * so a missing type leaves nothing behind for a retry to find (EVO-48).
+     */
+    public static EncounterType requireEncounterType(String encounterTypeName) {
+        EncounterType encounterType = Context.getEncounterService().getEncounterType(encounterTypeName);
+        if (encounterType == null) {
+            throw new InvalidObjectDataException("Encounter type not found: " + encounterTypeName);
+        }
+        DbUtils.getPlacementConcept();
+        return encounterType;
+    }
+
     /** Adds a new encounter with the given observations. */
     public static Encounter addEncounter(List<Map> observations, Patient patient,
                                          Date encounterTime, String encounterTypeName,
-                                         String providerUuid, String locationUuid) {
+                                         String providerUuid, String locationUuid,
+                                         String encounterUuid) {
         // OpenMRS will reject the encounter if the time is in the past, even if
         // the client's clock is off by only one millisecond; work around this.
         encounterTime = DbUtils.fixEncounterDatetime(encounterTime);
 
         Location location = DbUtils.locationsByUuid.get(locationUuid);
         EncounterService encounterService = Context.getEncounterService();
-        EncounterType encounterType = encounterService.getEncounterType(encounterTypeName);
-        if (encounterType == null) {
-            throw new InvalidObjectDataException("Encounter type not found: " + encounterTypeName);
-        }
-
-        // Ensure the placement concept exists, so we can receive observations of it.
-        DbUtils.getPlacementConcept();
+        EncounterType encounterType = requireEncounterType(encounterTypeName);
 
         // Reject the whole encounter before anything is written: the saves below
         // run in separate transactions, so a later failure would leave a partial one.
         validateObservations(observations, patient, encounterTime);
+        List<String> obsUuids = validateObsUuids(observations, encounterUuid);
 
         List<Obs> obsList = new ArrayList<>();
         if (observations != null) {
-            for (Map observation : observations) {
+            for (int i = 0; i < observations.size(); i++) {
+                Map observation = observations.get(i);
                 if (providerUuid == null) providerUuid = Utils.getOptionalString(observation, "provider_uuid");
                 String conceptUuid = Utils.getRequiredString(observation, "concept_uuid");
                 Concept concept = Context.getConceptService().getConceptByUuid(conceptUuid);
                 Obs obs = new Obs(patient, concept, encounterTime, location);
+                if (obsUuids.get(i) != null) obs.setUuid(obsUuids.get(i));
                 setObsValueFromJson(observation, obs);
                 obsList.add(obs);
             }
@@ -100,6 +115,7 @@ public class ObsUtils {
 
         // Write the encounter and all the observations to the database.
         Encounter encounter = new Encounter();
+        if (encounterUuid != null) encounter.setUuid(encounterUuid);
         encounter.setEncounterDatetime(encounterTime);
         encounter.setPatient(patient);
         encounter.setLocation(location);
@@ -120,6 +136,34 @@ public class ObsUtils {
             }
         }
         return encounter;
+    }
+
+    /**
+     * Returns the client UUID of each observation (null where none was sent), in
+     * lower case, after refusing a malformed one or one repeated within the request
+     * (HTTP 400) and one that already names a person, encounter, observation or order
+     * (HTTP 409).  The uuid of the record they are posted with (the encounter, or a new
+     * patient) counts as used.  A "uuid" of null counts as none.  Nothing is written.
+     * (EVO-48)
+     */
+    static List<String> validateObsUuids(List<Map> observations, String ownerUuid) {
+        List<String> uuids = new ArrayList<>();
+        if (observations == null) return uuids;
+        Set<String> seen = new HashSet<>();
+        if (ownerUuid != null) seen.add(ownerUuid);
+        for (Map observation : observations) {
+            String uuid = null;
+            if (observation.get("uuid") != null) {
+                uuid = ClientUuids.normalize(observation.get("uuid"));
+                if (!seen.add(uuid)) {
+                    throw new InvalidObjectDataException(
+                        "uuid " + uuid + " is used more than once in this request");
+                }
+                ClientUuids.requireUnused(uuid);
+            }
+            uuids.add(uuid);
+        }
+        return uuids;
     }
 
     /**
