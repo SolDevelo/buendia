@@ -15,15 +15,16 @@ auto-logout tunables), so a clinician installs one file and does not touch Setti
 
 ## Toolchain
 
-Confirmed working: **JDK 8** (Zulu 1.8.0_492), Android SDK with **platform 28** +
-build-tools **28.0.3**, gradle **4.6** (via the wrapper), Android Gradle Plugin **3.2.1**.
-`ANDROID_HOME` is usually unset on a dev box — the script falls back to `~/Android/Sdk`.
-AGP 3.2.1 / gradle 4.6 do **not** run on JDK 11+; the script warns if `java` isn't 8.
+Confirmed working: **JDK 17** (Zulu 17.0.19), Android SDK with **platform 35** + a build-tools
+that ships `aapt` (35.0.0 or newer), Gradle **8.14.9** (via the wrapper), Android Gradle Plugin
+**8.13.2**. `ANDROID_HOME` is usually unset on a dev box — the script falls back to `~/Android/Sdk`.
+The script stops unless `java` is 17; when `JAVA_HOME` is not a 17 it takes SDKMAN's
+(`~/.sdkman/candidates/java/17*`).
 
 The `client/` submodule is never modified by the build — all configuration is passed as
-gradle `-P` properties. Client source changes for the pilot live on the submodule's
-**`drc-pilot`** branch (`SolDevelo/buendia-client`), which the superproject's `drc-pilot`
-branch pins.
+gradle `-P` properties. Client source changes for evolution live on the submodule's
+**`evolution`** branch (`SolDevelo/buendia-client`), which the superproject's `evolution`
+branch pins (the field pilot's are on `drc-pilot`, pinned by the `drc-pilot` branch).
 
 ## Configuration
 
@@ -49,8 +50,8 @@ Android only installs an update whose signature matches the installed app. There
 - It is git-ignored deliberately. Never commit it.
 - `--make-keystore` refuses to overwrite an existing key.
 - Release signing runs through `client/app/build.gradle`'s `CI` branch
-  (`ANDROID_KEYSTORE_FILE` / `ANDROID_KEYSTORE_PASSWORD`); the non-CI branch prompts on a
-  console for the passphrase and so cannot be scripted.
+  (`ANDROID_KEYSTORE_FILE` / `ANDROID_KEYSTORE_PASSWORD`); without `CI` the client build signs
+  with `client/zestybuendia.jks` and `ANDROID_KEYSTORE_PASSWORD`, and never prompts.
 
 ### `APK_ENCRYPTION_PASSWORD` does nothing — don't rely on it
 
@@ -92,33 +93,19 @@ A release build installs as `org.projectbuendia.client` ("Buendia"); a debug bui
 as `org.projectbuendia.client.dev` ("Buendia dev"). They coexist, so **remove the debug app
 from pilot tablets** to avoid clinicians opening the wrong one.
 
-## In-app OTA updates do not work (WS-5 constraint — deferred, not dropped)
+## In-app updates
 
-Don't plan on the in-app updater for the pilot. On the v1.0 client:
+The app checks the package server's `buendia-client.json` every `APK_CHECK_INTERVAL` seconds and,
+when it lists a higher version, shows **"Application update available — Download"**. Download
+fetches the APK into the app's own folder; **Install** hands it to Android's installer. The first
+time, Android 8+ asks to allow Buendia to install apps ("Install unknown apps → Allow from this
+source"); after that the user taps Install again, then Update. Data and settings are kept.
 
-- `UpdateManager.java:150-158` short-circuits the download with `if (2 > 1)` and instead
-  opens `http://<server>/client` in a browser — port **80**, which the pilot stack doesn't serve.
-- `UpdateManager.installUpdate()` hands Android a raw `file://` Uri; at `targetSdkVersion 24`
-  that throws `FileUriExposedException`. There is no `FileProvider` and no
-  `REQUEST_INSTALL_PACKAGES` permission (verified absent from all of `app/src/`, 2026-07-30).
-
-So APK updates during the pilot are **manual** (adb over USB, or copy the file and tap).
-
-**Fixing it is a deferred backlog item, not an abandoned one** — see `docs/FIELD-PILOT-DEPLOYMENT-PLAN.md`
-§7 for the full scoping. Two things to know before estimating it, because this README used to
-under-describe the work:
-
-- ⚠️ **The short circuit is not the bug, it is a workaround for one.** The author's own comment reads
-  *"2019-09-18 — For some reason, this starts the download but Android never reports completion. So, for
-  now, send the user to the /client webpage instead."* So simply deleting `if (2 > 1)` restores a download
-  that never completes. **Recommended: bypass `DownloadManager` entirely** — fetch the APK with Volley or
-  `HttpURLConnection` into app-internal storage — rather than debugging a 2019 completion-notification
-  problem.
-- **Even fixed, it cannot install silently.** A sideloaded app still raises Android's package-installer
-  confirmation per update, and needs "install unknown apps" granted to *this app*. Silent updates require
-  device-owner/MDM — which is what config request **B5 q1** asks MSF about, and would make this work
-  unnecessary.
-
-Separately, the app health-checks `http://<server>:9001/dists/stable/Release` and shows a
-"check package server configuration" snackbar when it 404s. Running a minimal static server
-on `:9001` is the cheap way to silence that; see WS-5.
+- **The tablet's Wi-Fi needs `captive_portal_mode 0`** (the tablet Wi-Fi fix package
+  `buendia-tablet-wifi-fix.zip`, delivered to MSF 2026-10-14; its `README.md` has the steps). Android's download service only runs on a network it
+  has validated as having Internet; on the pilot's offline Wi-Fi that holds only with this setting.
+  Without it the download waits, with no error shown.
+- Only an APK signed with the same key installs over the installed app; any other is refused by
+  Android ("App not installed as package conflicts with an existing package").
+- The 1.7 field app (drc-pilot) has no working in-app update: move a tablet from it by `adb install -r`
+  or by opening the APK from the package server page; later versions update in-app.

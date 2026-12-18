@@ -57,7 +57,7 @@ cd ../.. && deploy/tools/buendia-verify.sh --write
 # 4. Signing key  (ONCE per deployment — then BACK IT UP, see below)
 cd deploy/apk && ./build-apk.sh --make-keystore
 
-# 5. APK  (~3-10 min; JDK 8 required)
+# 5. APK  (~3-10 min; JDK 17 required)
 ./build-apk.sh
 #    → buendia-client-<version>.apk + .sha256 + .buildinfo.txt
 #    CHECK the line it prints reading the server/user back out of the finished APK
@@ -99,9 +99,9 @@ running `buendia-verify.sh` and returns non-zero on NO-GO.
 - **A directory bind-mount shadows a file baked into the image at the same path.** This is why
   compose mounts `20-buendia-site.sql` as a single FILE: mounting `../seed/initdb` would hide the
   baked baseline seed and leave a DB with no schema and no concepts, on a server that looks fine.
-- **Never publish an APK newer than what the tablets run.** In-app OTA is broken on the v1.0
-  client, so a newer published version makes every tablet nag about an update it cannot install.
-  `publish.sh` advertises only what it publishes — keep it equal to what is installed.
+- **Publishing an APK newer than what the tablets run makes every tablet offer it** (a "Download"
+  bar; the in-app update needs `captive_portal_mode 0` on the tablet). `publish.sh` advertises only what it
+  publishes — publish only what you intend to install.
 - **APK filename must stay `buendia-client-<version>.apk`.** The index generator parses the
   version out of the name; a git sha in there is read as the version and the file is skipped.
   The sha goes in `.buildinfo.txt`.
@@ -110,11 +110,11 @@ running `buendia-verify.sh` and returns non-zero on NO-GO.
   be numeric: the updater parses integer components only, and a non-numeric name reads as `0`.
 - **`--debug` builds a different app** (`org.projectbuendia.client.dev`, "Buendia dev") that
   coexists with the release app. Never field one, and remove it from tablets that have it.
-- **Toolchain is fixed:** JDK 8 for the APK (AGP 3.2.1 does not run on 11+), Android platform 28 +
-  build-tools ≥28 (19.1.0 has no `apksigner`). The server image needs JDK 7 *inside* it only.
+- **Toolchain is fixed:** JDK 17 for the APK (AGP 8.13), Android platform 35 + a build-tools with
+  `aapt` and `apksigner` (35.0.0 or newer). The server image needs JDK 7 *inside* it only.
 - **The client submodule is never modified by the build** — all configuration goes in as gradle
   `-P` properties. If you need new behaviour, make it a `-P` property surfaced as an `APK_*` var
-  rather than editing a constant, and commit it on the submodule's `drc-pilot` branch
+  rather than editing a constant, and commit it on the submodule's `evolution` branch
   (progress doc §7, working guideline 10 — see also `pilot-checkpoint`).
 
 ## What is and isn't reproducible

@@ -13,7 +13,7 @@
 #
 # The client/ submodule is NEVER modified: all configuration is passed as gradle -P properties.
 # Release signing goes through build.gradle's CI branch (ANDROID_KEYSTORE_FILE/PASSWORD env vars),
-# which is the only headless path — the non-CI branch prompts on a console for the passphrase.
+# so the key can be any file; without CI the build signs with client/zestybuendia.jks.
 #
 set -euo pipefail
 
@@ -57,9 +57,9 @@ APK_OPENMRS_PASSWORD="${APK_OPENMRS_PASSWORD:-buendia}"
 APK_ENCRYPTION_PASSWORD="${APK_ENCRYPTION_PASSWORD:-}"
 APK_NON_WIFI_ALLOWED="${APK_NON_WIFI_ALLOWED:-false}"
 APK_STARTING_PATIENT_ID="${APK_STARTING_PATIENT_ID:-}"
-# The stock 10 s update-check poll hammers a package server that the pilot may not even run.
+# How often a tablet asks the package server for a newer APK (the stock 10 s is far too often).
 APK_CHECK_INTERVAL="${APK_CHECK_INTERVAL:-3600}"
-# Auto-logout idle limits (client drc-pilot branch makes these build-configurable).
+# Auto-logout idle limits (build-configurable in the client).
 APK_IDLE_LOGOUT_SECONDS="${APK_IDLE_LOGOUT_SECONDS:-600}"
 APK_DOCKED_IDLE_LOGOUT_SECONDS="${APK_DOCKED_IDLE_LOGOUT_SECONDS:-300}"
 APK_KEYSTORE="${APK_KEYSTORE:-$APK_DIR/keystore/buendia-pilot.jks}"
@@ -67,26 +67,35 @@ APK_KEYSTORE_PASSWORD="${APK_KEYSTORE_PASSWORD:-}"
 APK_KEYSTORE_DNAME="${APK_KEYSTORE_DNAME:-CN=Project Buendia Field Pilot, O=SolDevelo, C=PL}"
 
 # ---------------------------------------------------------------------------
-# Toolchain preflight. JDK 8 and an Android SDK with API 28 + build-tools are required;
+# Toolchain preflight. JDK 17 and an Android SDK with platform 35 + build-tools are required;
 # ANDROID_HOME is usually unset on a dev box even when the SDK is present.
 # ---------------------------------------------------------------------------
 ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-[[ -d "$ANDROID_SDK/platforms/android-28" ]] || {
-  echo "ERROR: Android SDK platform 28 not found under $ANDROID_SDK" >&2
-  echo "       Set ANDROID_HOME, or install it: sdkmanager 'platforms;android-28'" >&2
+[[ -d "$ANDROID_SDK/platforms/android-35" ]] || {
+  echo "ERROR: Android SDK platform 35 not found under $ANDROID_SDK" >&2
+  echo "       Set ANDROID_HOME, or install it: sdkmanager 'platforms;android-35'" >&2
   exit 1; }
 export ANDROID_HOME="$ANDROID_SDK" ANDROID_SDK_ROOT="$ANDROID_SDK"
 
-# Pick a build-tools dir that still ships aapt (used below to read back and verify what we
-# built). Prefer 28.0.3 to match compileSdkVersion; fall back to the newest that has it.
-BT="$ANDROID_SDK/build-tools/28.0.3"
-[[ -x "$BT/aapt" ]] || BT="$(ls -1d "$ANDROID_SDK"/build-tools/*/ 2>/dev/null \
-  | while read -r d; do [[ -x "$d/aapt" ]] && echo "$d"; done | sort -V | tail -1)"
+# Pick the newest build-tools dir that ships aapt (used below to read back and verify what we
+# built). `sed -n '$p'`, not `tail`/`head`, so `pipefail` never sees a closed pipe.
+# aapt is optional below, so a missing one must not end the script (`|| true`).
+BT="$(ls -1d "$ANDROID_SDK"/build-tools/*/ 2>/dev/null \
+  | while read -r d; do if [[ -x "$d/aapt" ]]; then echo "$d"; fi; done | sort -V | sed -n '$p' || true)"
 
-JAVA_MAJOR="$(java -version 2>&1 | sed -n '1s/.*"1\.\([0-9]*\).*/\1/p;1s/.*"\([0-9]*\)\..*/\1/p' | head -1)"
-[[ "$JAVA_MAJOR" == "8" ]] || {
-  echo "WARNING: java is major version '$JAVA_MAJOR'; this build is verified on JDK 8." >&2
-  echo "         Android Gradle Plugin 3.2.1 / Gradle 4.6 do not work on JDK 11+." >&2; }
+# Android Gradle Plugin 8.13 needs JDK 17. Use SDKMAN's 17 when JAVA_HOME is not one already.
+java_major() { "$1" -version 2>&1 | sed -n '1s/.*"1\.\([0-9]*\).*/\1/p;1s/.*"\([0-9]*\)\..*/\1/p' | sed -n 1p; }
+JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+if [[ "$(java_major "$JAVA_BIN")" != "17" ]]; then
+  for d in "$HOME"/.sdkman/candidates/java/17*; do
+    [[ -x "$d/bin/java" ]] && { export JAVA_HOME="$d"; JAVA_BIN="$d/bin/java"; break; }
+  done
+fi
+[[ "$(java_major "$JAVA_BIN")" == "17" ]] || {
+  echo "ERROR: JDK 17 is required (found major '$(java_major "$JAVA_BIN")' at $JAVA_BIN)." >&2
+  echo "       Set JAVA_HOME to a JDK 17, e.g. sdk install java 17.0.19-zulu" >&2
+  exit 1; }
+export JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")}"
 
 [[ -d "$CLIENT_DIR/app" ]] || {
   echo "ERROR: client/ submodule not checked out. Run: git submodule update --init client" >&2
@@ -174,11 +183,11 @@ GRADLE_ARGS=(
 
 if [[ "$BUILD_TYPE" == release ]]; then
   # -PversionNumber also flips the app name from 'Buendia dev' to 'Buendia' and sets a
-  # real versionCode, which the in-app updater compares (a debug build is always 0).
+  # real versionCode, which the in-app updater compares (a debug build is always 1).
   GRADLE_ARGS+=("-PversionNumber=$APK_VERSION")
   TASK=:app:assembleRelease
   BUILT_APK="$CLIENT_DIR/app/build/outputs/apk/release/app-release.apk"
-  # CI=1 selects build.gradle's env-var signing branch instead of the interactive prompt.
+  # CI=1 selects build.gradle's env-var signing branch, which takes the key file from the env.
   export CI=1
   export ANDROID_KEYSTORE_FILE="$APK_KEYSTORE"
   export ANDROID_KEYSTORE_PASSWORD="$APK_KEYSTORE_PASSWORD"

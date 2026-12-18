@@ -1,6 +1,6 @@
 # Buendia package server: nginx with the tablet APK and its index baked in.
 #
-# WHY: the APK cannot be built on the site server (that needs JDK 8 + the Android SDK), so it
+# WHY: the APK cannot be built on the site server (that needs JDK 17 + the Android SDK), so it
 # has to come from us. Baking the generated document root into an image means the APK reaches
 # the site over the same channel as everything else — `docker pull` — with no file copying and
 # no USB stick. First install by QR then works the moment the stack is up.

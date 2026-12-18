@@ -76,7 +76,7 @@ someone has to copy onto the machine:
 |---|---|---|---|
 | 83 MB baseline seed | baked into `DB_IMAGE` | **public** Docker Hub | was a bind-mounted file, so `docker pull` alone couldn't stand up a server |
 | the server | `OPENMRS_IMAGE` | **public** Docker Hub | no secrets in it |
-| tablet APK + index + QR (`www/`) | `pkgserver-www-*.tar.gz` asset on a **private** GitHub release | **private** | can't be built on the server (needs JDK 8 + the Android SDK) — **and it is a credential**, see below |
+| tablet APK + index + QR (`www/`) | `pkgserver-www-*.tar.gz` asset on a **private** GitHub release | **private** | can't be built on the server (needs JDK 17 + the Android SDK) — **and it is a credential**, see below |
 | 12 KB site seed | committed, bind-mounted | public | must stay hand-editable per site, with no image rebuild |
 
 ### ⚠️ The APK is a credential — it does not go anywhere public

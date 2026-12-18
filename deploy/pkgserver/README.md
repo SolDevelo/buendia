@@ -43,13 +43,11 @@ warning appeared in normal operation. Serving the stub removes it.
 already running that version evaluates `shouldUpdate()` as
 `availableVersion.greaterThan(currentVersion)` → false, so no update prompt appears.
 
-That is deliberate, because **the in-app update flow is broken on this client** (see
-`../apk/README.md`): the download is short-circuited to a browser hit on port 80, and the
-installer is handed a `file://` Uri that throws at `targetSdkVersion 24`. So:
+That is deliberate: every tablet running an older version offers the published one as an update
+and can install it in-app (see `../apk/README.md` § In-app updates). So:
 
-> **If you publish an APK newer than what a tablet has, that tablet will start prompting for
-> an update it cannot install.** Update tablets by re-scanning the QR (or via adb), and
-> publish only what you intend people to install.
+> **Publishing an APK newer than what the tablets run makes every tablet offer it** (a
+> "Download" bar the user taps). Publish only what you intend people to install.
 
 ## The printable in-zone install card
 
@@ -85,7 +83,7 @@ preserved — same app id and signature), or `adb install -r` over USB.
 
 **Publish as part of rolling an update out, not ahead of it.** `publish.sh` advertises only the
 version it published, so no prompt appears normally; but if you publish 1.1.0 while tablets still
-run 1.0, every tablet starts prompting for an update the broken updater cannot perform.
+run 1.0, every tablet offers that update.
 
 ## Image choice
 

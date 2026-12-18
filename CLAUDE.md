@@ -33,10 +33,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   APK builder, package server, tools) — see `deploy/README.md`. Two sub-READMEs matter:
   `deploy/apk/README.md` (reproducible release-signed APK build; the signing-key and versioning
   traps) and `deploy/pkgserver/README.md` (the `:9001` QR-install server and the printable in-zone
-  card; why in-app OTA is not available).
-- **Client (Android) changes for the pilot go on the `client` submodule's `drc-pilot` branch**
+  card; in-app updates and what they need).
+- **Client (Android) changes for evolution go on the `client` submodule's `evolution` branch**
   (`git@github.com:SolDevelo/buendia-client.git` — the fork was renamed from `SolDevelo/client`),
-  which the superproject's `drc-pilot` branch pins via `.gitmodules`. Prefer making behaviour
+  which the superproject's `evolution` branch pins via `.gitmodules` (the field pilot's: `drc-pilot`). Prefer making behaviour
   **build-configurable** (a gradle `-P` property surfaced as an `APK_*` var in `deploy/.env`) over
   editing a hardcoded constant.
 - `docs/TECHNICAL-REVIEW.md` — full technical findings from a 2026 review, including the architecture summary, known bugs, two deployment scope shapes for DRC (1.5–2.5 weeks vs 3–5 weeks), and future-direction options. Start here for the "what state is this in" question.
@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Project Buendia is a multi-component system. Sub-projects live side-by-side in this monorepo and each has its own build:
 
 - **`openmrs/`** — OpenMRS 1.10.x module (Maven, Java 7) that exposes the Buendia REST API. Two Maven submodules: `api/` (services, DAO, sync data model) and `omod/` (REST resources, web controllers, JSPs, packaged as `.omod`). Activator is `org.projectbuendia.openmrs.ProjectBuendiaActivator`; module config lives at `openmrs/omod/src/main/resources/config.xml`.
-- **`client/`** — Android tablet app submodule (Gradle, `minSdkVersion 19`, `compileSdkVersion 28`). Source under `client/app/src/main/java/org/projectbuendia/client`. Uses Dagger 1 for DI, Volley for HTTP, EventBus, Joda-Time, Pebble templates, Stetho for debugging. Built with JDK 8+. The submodule was historically pinned to `v0.8` (2016) in the dev branch but that version's REST contract doesn't match the current server (the namespace was renamed); the working pairing is **client `v1.0` against server `v1.0`**.
+- **`client/`** — Android tablet app submodule (Gradle 8, AGP 8, JDK 17, `minSdkVersion 23`, `targetSdkVersion 34`, `compileSdkVersion 35`). Source under `client/app/src/main/java/org/projectbuendia/client`. Uses Dagger 1 for DI, Volley for HTTP, EventBus, Joda-Time, Pebble templates, Stetho for debugging. Built with JDK 17. The submodule was historically pinned to `v0.8` (2016) in the dev branch but that version's REST contract doesn't match the current server (the namespace was renamed); the working pairing is **client `v1.0` against server `v1.0`**.
 - **`packages/`** — One subdirectory per Debian package (`buendia-server`, `buendia-openmrs`, `buendia-mysql`, `buendia-db-init`, `buendia-db-migrate`, `buendia-update`, site packages like `buendia-site-test`, etc.). Each package has a `Makefile` that includes `../Makefile.inc`, with package contents staged under `data/` and Debian metadata in `control/`.
 - **`tools/`** — Server admin, build, and data-management scripts (`openmrs_setup`, `openmrs_build`, `openmrs_run`, `openmrs_dump`, `openmrs_load`, `mkdeb`, `generate_site_sql.py`, `dump_new_concepts_sql.py`, etc.).
 - **`db-snapshot/`** — Git submodule containing the canonical MySQL snapshot used to initialise a fresh dev database. `tools/openmrs_setup` does `git submodule update --init db-snapshot`.
@@ -80,7 +80,7 @@ Notes:
 ```bash
 cd client
 ./gradlew clean assembleDebug                  # build debug APK -> app/build/outputs/apk/
-./gradlew :app:assembleRelease -PversionNumber=1.2.3   # signed release (needs ../../release/ repo for keystore)
+ANDROID_KEYSTORE_PASSWORD=… ./gradlew :app:assembleRelease -PversionNumber=1.2.3   # signed with client/zestybuendia.jks; the pilot key: deploy/apk/build-apk.sh
 ./gradlew connectedAndroidTest                 # run instrumentation tests on attached device
 ./gradlew :app:spoon -PspoonClassName=org.projectbuendia.client.foo.MyTest  # run a single test class via Spoon
 ```

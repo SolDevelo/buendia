@@ -53,10 +53,10 @@ Uncommitted work in `client/` is **nearly invisible** — the superproject shows
 ```bash
 git submodule status
 git -C client status --short
-git -C client branch --show-current      # must be drc-pilot
+git -C client branch --show-current      # must be evolution
 ```
 
-Client changes are committed **in the submodule on `drc-pilot`** (`SolDevelo/buendia-client`) and
+Client changes are committed **in the submodule on `evolution`** (`SolDevelo/buendia-client`) and
 pushed, then the gitlink bump is committed in the superproject. Prefer making behaviour a gradle
 `-P` property surfaced as an `APK_*` var in `deploy/.env` over editing a hardcoded constant — that
 way it can be retuned without another client release.
