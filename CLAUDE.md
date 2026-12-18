@@ -119,7 +119,7 @@ The Android app mirrors the server's sync model. The package structure under `or
 
 App ID is `org.projectbuendia.client`; debug builds get the suffix `.dev` and a distinct `ContentAuthority` so debug and release can coexist. The SQLite database is encrypted with the build-time `ENCRYPTION_PASSWORD` (empty in dev so Stetho can inspect it; supplied via `-PencryptionPassword` for release).
 
-The app expects the OpenMRS server at `http://<server>:9000/openmrs` and the package server at `http://<server>:9001`. Default server hostnames (dev, integration, emulator-host, Edison server) are defined at the top of `client/app/build.gradle` and used to seed default preferences via `resValue`.
+On `evolution` the app talks only HTTPS to a LIME Ebola site: OpenMRS at `https://<server>/openmrs`, the server pinned by the SHA-256 of its public key (entered at authorization; `net/PinnedTls`), and an optional HTTPS package server (`-PpackageServerRootUrl`, empty = no update checks). The pilot (`drc-pilot`) app uses `http://<server>:9000/openmrs` and `http://<server>:9001`. Default server hostnames (dev, integration, emulator-host, Edison server) are defined at the top of `client/app/build.gradle` and used to seed default preferences via `resValue`.
 
 ### Deployment / packages
 

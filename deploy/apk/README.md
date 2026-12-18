@@ -32,7 +32,8 @@ All from `deploy/.env` (git-ignored); see `.env.example` for the annotated block
 
 | Variable | Default | Notes |
 |---|---|---|
-| `APK_SERVER` | `STATIC_IP` from `.env` | baked in as the default server preference; app derives `:9000` (OpenMRS) and `:9001` (packages) |
+| `APK_SERVER` | `STATIC_IP` from `.env` | baked in as the default server preference; on `evolution` the app derives `https://<server>/openmrs` (a LIME Ebola site; the pilot `drc-pilot` app derived `:9000` and `:9001`) |
+| `APK_PACKAGE_SERVER_URL` | *empty* | `evolution` only: the HTTPS package server for in-app updates; empty = no update checks |
 | `APK_VERSION` | `1.0.0` | **must be 1–3 dot-separated integers** (see *Versioning*) |
 | `APK_OPENMRS_PASSWORD` | `buendia` | baked-in default credential; rotate together with the server (config request A5) |
 | `APK_ENCRYPTION_PASSWORD` | *empty* | **inert on v1.0** — see below; leave empty |

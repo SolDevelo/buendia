@@ -43,6 +43,9 @@ fi
 SERVER="${APK_SERVER:-${STATIC_IP:-192.168.8.10}}"
 PORT="${PKGSERVER_PORT:-9001}"
 BASE_URL="http://$SERVER:$PORT"
+# The update index's APK URLs: the evolution client downloads updates only over HTTPS, with the site's
+# pinned key, so they point at an HTTPS package server (none ships on a LIME site yet; OML-53 decides).
+INDEX_BASE_URL="${PKG_INDEX_BASE_URL:-https://$SERVER}"
 
 mkdir -p "$WWW/dists/stable"
 
@@ -87,7 +90,7 @@ if ! $QR_ONLY; then
 [
   {
     "version": "$VERSION",
-    "url": "$BASE_URL/$APK_NAME"
+    "url": "$INDEX_BASE_URL/$APK_NAME"
   }
 ]
 EOF

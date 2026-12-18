@@ -31,6 +31,14 @@ http://<STATIC_IP>:9001/latest.apk
 `www/` is entirely generated — it's git-ignored, and `publish.sh` rebuilds it from a built
 APK. Nothing in it should be hand-edited.
 
+## On the evolution branch (LIME Ebola site)
+
+The evolution app speaks only HTTPS and trusts only the site server's pinned key, so it never uses this
+plain-HTTP server for updates: an update index URL must be `https://` (`publish.sh` writes
+`PKG_INDEX_BASE_URL`, default `https://<server>`), and the package-server health check and update check run
+only when the app has a package server URL set (`APK_PACKAGE_SERVER_URL`). An HTTPS package server on a LIME
+site is not shipped yet.
+
 ## Why this also silences a tablet warning
 
 The client health-checks `http://<server>:9001/dists/stable/Release` and shows a *"check

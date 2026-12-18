@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
 # Build the field-pilot Buendia APK (WS-4). Run from anywhere.
+# On the evolution branch the client talks only HTTPS, to a LIME Ebola site: https://<APK_SERVER>/openmrs,
+# the server's key fingerprint entered on the tablet at authorization. It no longer works with the pilot stack.
 #
 #   ./build-apk.sh --make-keystore   # ONE-TIME: create the pilot signing key (see README.md)
 #   ./build-apk.sh                   # release-signed APK -> deploy/apk/buendia-client-<version>.apk
@@ -59,6 +61,12 @@ APK_NON_WIFI_ALLOWED="${APK_NON_WIFI_ALLOWED:-false}"
 APK_STARTING_PATIENT_ID="${APK_STARTING_PATIENT_ID:-}"
 # How often a tablet asks the package server for a newer APK (the stock 10 s is far too often).
 APK_CHECK_INTERVAL="${APK_CHECK_INTERVAL:-3600}"
+# The package server the app checks for updates: an https:// URL, or empty for none (a LIME site has none yet).
+APK_PACKAGE_SERVER_URL="${APK_PACKAGE_SERVER_URL:-}"
+if [[ -n "$APK_PACKAGE_SERVER_URL" && "$APK_PACKAGE_SERVER_URL" != https://* ]]; then
+  echo "ERROR: APK_PACKAGE_SERVER_URL must be an https:// URL (the app refuses plain HTTP): $APK_PACKAGE_SERVER_URL" >&2
+  exit 1
+fi
 # Auto-logout idle limits (build-configurable in the client).
 APK_IDLE_LOGOUT_SECONDS="${APK_IDLE_LOGOUT_SECONDS:-600}"
 APK_DOCKED_IDLE_LOGOUT_SECONDS="${APK_DOCKED_IDLE_LOGOUT_SECONDS:-300}"
@@ -162,7 +170,8 @@ CLIENT_DESC="$(git -C "$CLIENT_DIR" describe --tags --always --dirty 2>/dev/null
 
 echo "==> Building $BUILD_TYPE APK"
 echo "    client:            $CLIENT_DESC"
-echo "    server (baked in): $APK_SERVER  (OpenMRS :9000, package server :9001)"
+echo "    server (baked in): $APK_SERVER  (OpenMRS https://$APK_SERVER/openmrs)"
+echo "    package server:    ${APK_PACKAGE_SERVER_URL:-(none: no update checks)}"
 echo "    version:           $APK_VERSION"
 echo "    OpenMRS user:      $APK_OPENMRS_USER"
 echo "    DB encryption:     app-level none (inert flag; device-level encryption applies)"
@@ -176,6 +185,7 @@ GRADLE_ARGS=(
   "-PencryptionPassword=$APK_ENCRYPTION_PASSWORD"
   "-PnonWifiAllowed=$APK_NON_WIFI_ALLOWED"
   "-PapkCheckInterval=$APK_CHECK_INTERVAL"
+  "-PpackageServerRootUrl=$APK_PACKAGE_SERVER_URL"
   "-PidleLogoutSeconds=$APK_IDLE_LOGOUT_SECONDS"
   "-PdockedIdleLogoutSeconds=$APK_DOCKED_IDLE_LOGOUT_SECONDS"
 )
@@ -240,7 +250,8 @@ Buendia field-pilot APK
   build type:             $BUILD_TYPE
   version requested:      $APK_VERSION
   version in APK:         $REAL_VERSION
-  server baked in:        $APK_SERVER
+  server baked in:        $APK_SERVER (https://$APK_SERVER/openmrs)
+  package server:         ${APK_PACKAGE_SERVER_URL:-(none)}
   OpenMRS user:           $APK_OPENMRS_USER
   OpenMRS password set:   $([[ -n "$APK_OPENMRS_PASSWORD" ]] && echo yes || echo no)
   app-level DB encryption: none — flag is inert in v1.0 (device-level encryption applies)
@@ -263,7 +274,7 @@ if [[ -x "$BT/aapt" ]]; then
   # Values live on the line AFTER the "resource ...:string/<name>:" line (the "spec resource"
   # lines earlier in the dump carry no value, hence the leading space in the pattern).
   "$BT/aapt" dump --values resources "$OUT" 2>/dev/null \
-    | grep -A1 -E ' resource .*:string/(openmrs_root_url_default|package_server_root_url_default|openmrs_user_default):' \
+    | grep -A1 -E ' resource .*:string/(openmrs_root_url_default|package_server_root_url_default|server_key_sha256_default|openmrs_user_default):' \
     | sed -n 's/^ *(string8) "\(.*\)"$/      \1/p' | sort -u
 fi
 if [[ "$BUILD_TYPE" == release && -x "$BT/apksigner" ]]; then
